@@ -1,9 +1,9 @@
-// cd_music.c -- plays the soundtrack from music/ instead of an audio CD
+// snd_music.c -- streams the soundtrack from music/ (SDL_sound + OpenAL)
 //
-// Keeps the CDAudio_* interface of cdaudio.h, so the rest of the client
-// still asks for "CD tracks". Track N is looked up as music/NN.ogg or
-// music/trackNN.ogg (also .mp3, .flac and .wav), decoded by SDL_sound and
-// streamed through an OpenAL source that is not spatialized.
+// Track N is looked up as music/NN.ogg or music/trackNN.ogg (also .mp3,
+// .flac and .wav), decoded by SDL_sound and streamed through an OpenAL
+// source that is not spatialized. The track numbers are the ones the
+// server sends in CS_CDTRACK.
 
 #include <SDL_sound.h>
 
@@ -37,8 +37,8 @@ static qboolean looping;
 static int      current_track;      // 0 = no track wanted
 static int      remap[MAX_TRACKS];
 
-static cvar_t   *cd_volume;
-static cvar_t   *cd_nocd;
+static cvar_t   *s_music;
+static cvar_t   *s_musicvolume;
 
 
 /*
@@ -159,7 +159,7 @@ static qboolean Music_Open (int track)
     stream.file_data = data;
 
     S_PlaceSourceOnListener (stream.source);
-    alSourcef (stream.source, AL_GAIN, cd_volume->value);
+    alSourcef (stream.source, AL_GAIN, s_musicvolume->value);
 
     for (int i = 0; i < NUM_STREAM_BUFFERS; i++)
     {
@@ -175,7 +175,7 @@ static qboolean Music_Open (int track)
 
 static qboolean Music_ShouldPlay (void)
 {
-    return initialized && enabled && current_track && sound_started && !cd_nocd->value;
+    return initialized && enabled && current_track && sound_started && s_music->value;
 }
 
 /*
@@ -187,7 +187,7 @@ Refills the buffers that finished playing
 */
 static void Music_Stream (void)
 {
-    alSourcef (stream.source, AL_GAIN, cd_volume->value);
+    alSourcef (stream.source, AL_GAIN, s_musicvolume->value);
 
     for (ALint processed = Music_SourceInt (AL_BUFFERS_PROCESSED); processed > 0; processed--)
     {
@@ -235,33 +235,33 @@ void Music_SoundRestart (void)
 /*
 ===============================================================================
 
-Public interface (cdaudio.h)
+Public interface (music.h)
 
 ===============================================================================
 */
 
-static void CDAudio_Pause (void)
+static void Music_Pause (void)
 {
     paused = true;
     if (stream.sample)
         alSourcePause (stream.source);
 }
 
-static void CDAudio_Resume (void)
+static void Music_Resume (void)
 {
     paused = false;
     if (stream.sample)
         alSourcePlay (stream.source);
 }
 
-void CDAudio_Play (int track, qboolean loop)
+void Music_Play (int track, qboolean loop)
 {
     if (!initialized || !enabled)
         return;
 
     if (track < 1 || track >= MAX_TRACKS)
     {
-        Com_DPrintf ("CDAudio: Bad track number %i.\n", track);
+        Com_DPrintf ("Music: Bad track number %i.\n", track);
         return;
     }
     track = remap[track];
@@ -269,7 +269,7 @@ void CDAudio_Play (int track, qboolean loop)
     if (stream.sample && current_track == track)
         return;
 
-    CDAudio_Stop ();
+    Music_Stop ();
 
     current_track = track;
     looping = loop;
@@ -279,7 +279,7 @@ void CDAudio_Play (int track, qboolean loop)
         Music_Open (track);
 }
 
-void CDAudio_Stop (void)
+void Music_Stop (void)
 {
     if (!initialized)
         return;
@@ -288,14 +288,14 @@ void CDAudio_Stop (void)
     current_track = 0;
 }
 
-void CDAudio_Update (void)
+void Music_Update (void)
 {
     if (!initialized)
         return;
 
     if (!Music_ShouldPlay ())
     {
-        // cd_nocd can be switched from the options menu at any time
+        // s_music can be switched from the options menu at any time
         Music_Close ();
         return;
     }
@@ -309,31 +309,31 @@ void CDAudio_Update (void)
     Music_Stream ();
 }
 
-void CDAudio_Activate (qboolean active)
+void Music_Activate (qboolean active)
 {
     if (active)
-        CDAudio_Resume ();
+        Music_Resume ();
     else
-        CDAudio_Pause ();
+        Music_Pause ();
 }
 
-static void CDAudio_ResetRemap (void)
+static void Music_ResetRemap (void)
 {
     for (int i = 0; i < MAX_TRACKS; i++)
         remap[i] = i;
 }
 
-static void CDAudio_PrintInfo (void)
+static void Music_PrintInfo (void)
 {
     if (current_track)
         Com_Printf ("%s %s track %i\n", paused ? "Paused" : "Currently",
             looping ? "looping" : "playing", current_track);
     else
         Com_Printf ("No track playing\n");
-    Com_Printf ("Volume is %f\n", cd_volume->value);
+    Com_Printf ("Volume is %f\n", s_musicvolume->value);
 }
 
-static void CDAudio_Command (void)
+static void Music_Command (void)
 {
     if (Cmd_Argc () < 2)
         return;
@@ -344,14 +344,14 @@ static void CDAudio_Command (void)
         enabled = true;
     else if (!Q_strcasecmp (command, "off"))
     {
-        CDAudio_Stop ();
+        Music_Stop ();
         enabled = false;
     }
     else if (!Q_strcasecmp (command, "reset"))
     {
         enabled = true;
-        CDAudio_Stop ();
-        CDAudio_ResetRemap ();
+        Music_Stop ();
+        Music_ResetRemap ();
     }
     else if (!Q_strcasecmp (command, "remap"))
     {
@@ -369,51 +369,51 @@ static void CDAudio_Command (void)
             remap[i] = atoi (Cmd_Argv (i + 1));
     }
     else if (!Q_strcasecmp (command, "play"))
-        CDAudio_Play (atoi (Cmd_Argv (2)), false);
+        Music_Play (atoi (Cmd_Argv (2)), false);
     else if (!Q_strcasecmp (command, "loop"))
-        CDAudio_Play (atoi (Cmd_Argv (2)), true);
+        Music_Play (atoi (Cmd_Argv (2)), true);
     else if (!Q_strcasecmp (command, "stop"))
-        CDAudio_Stop ();
+        Music_Stop ();
     else if (!Q_strcasecmp (command, "pause"))
-        CDAudio_Pause ();
+        Music_Pause ();
     else if (!Q_strcasecmp (command, "resume"))
-        CDAudio_Resume ();
+        Music_Resume ();
     else if (!Q_strcasecmp (command, "info"))
-        CDAudio_PrintInfo ();
+        Music_PrintInfo ();
 }
 
-int CDAudio_Init (void)
+int Music_Init (void)
 {
-    cvar_t *nocdaudio = Cvar_Get ("nocdaudio", "0", CVAR_NOSET);
-    if (nocdaudio->value)
+    cvar_t *initmusic = Cvar_Get ("s_initmusic", "1", CVAR_NOSET);
+    if (!initmusic->value)
         return -1;
 
-    cd_nocd = Cvar_Get ("cd_nocd", "0", CVAR_ARCHIVE);
-    cd_volume = Cvar_Get ("cd_volume", "1", CVAR_ARCHIVE);
+    s_music = Cvar_Get ("s_music", "1", CVAR_ARCHIVE);
+    s_musicvolume = Cvar_Get ("s_musicvolume", "1", CVAR_ARCHIVE);
 
     if (!Sound_Init ())
     {
-        Com_Printf ("CDAudio_Init: SDL_sound failed: %s\n", Sound_GetError ());
+        Com_Printf ("Music_Init: SDL_sound failed: %s\n", Sound_GetError ());
         return -1;
     }
 
-    CDAudio_ResetRemap ();
+    Music_ResetRemap ();
     enabled = true;
     initialized = true;
 
-    Cmd_AddCommand ("cd", CDAudio_Command);
+    Cmd_AddCommand ("music", Music_Command);
 
     Com_Printf ("Music from music/ initialized\n");
     return 0;
 }
 
-void CDAudio_Shutdown (void)
+void Music_Shutdown (void)
 {
     if (!initialized)
         return;
 
-    CDAudio_Stop ();
-    Cmd_RemoveCommand ("cd");
+    Music_Stop ();
+    Cmd_RemoveCommand ("music");
     Sound_Quit ();
     initialized = false;
 }

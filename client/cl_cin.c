@@ -580,8 +580,8 @@ void SCR_PlayCinematic (char *arg)
 	char	name[MAX_OSPATH], *dot;
 	int		old_khz;
 
-	// make sure CD isn't playing music
-	CDAudio_Stop();
+	// make sure the soundtrack isn't playing over the cinematic
+	Music_Stop();
 
 	cl.cinematicframe = 0;
 	dot = strstr (arg, ".");

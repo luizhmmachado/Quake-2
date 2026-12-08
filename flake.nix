@@ -22,7 +22,7 @@
           ];
 
           # rw_x11.c / vid_so.c need the X11 headers and libs.
-          # snd_al.c / cd_music.c need OpenAL Soft and SDL_sound.
+          # snd_al.c / snd_music.c need OpenAL Soft and SDL_sound.
           buildInputs = with pkgs; [
             libx11
             libxext

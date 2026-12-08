@@ -96,7 +96,7 @@ qboolean S_InitRawSamples (void);
 void S_ShutdownRawSamples (void);
 void S_ClearRawSamples (void);
 
-// cd_music.c streams on the OpenAL context owned by snd_al.c,
+// snd_music.c streams on the OpenAL context owned by snd_al.c,
 // so it has to let go of its objects whenever the context goes away
 void Music_SoundShutdown (void);
 void Music_SoundRestart (void);

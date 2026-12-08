@@ -175,12 +175,13 @@ machine replace x86_64 with i386.
 	 uses (PipeWire, PulseAudio, ALSA). Useful console settings:
 
 		 s_volume 0.7       effects volume (0 to 1)
-		 cd_volume 1        music volume (0 to 1)
+		 s_music 1          soundtrack from music/: 0 = off, 1 = on
+		 s_musicvolume 1    music volume (0 to 1)
 		 s_hrtf -1          3D sound for headphones: 0 = off, 1 = on, -1 = auto
 		 s_device ""        OpenAL output device, empty = system default
 		 s_initsound 0      start without sound
 		 soundinfo          shows the OpenAL device, sample rate and HRTF state
-		 cd play 2          plays music track 2 (cd stop, cd on, cd off)
+		 music play 2       plays music track 2 (music stop, music on, music off)
 
 
 9) If you rebuild renderer/game, run this sequence

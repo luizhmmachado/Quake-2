@@ -131,7 +131,7 @@ QUAKE2_OBJS = \
 	$(BUILDDIR)/client/snd_sfx.o \
 	$(BUILDDIR)/client/snd_source.o \
 	$(BUILDDIR)/client/snd_wav.o \
-	$(BUILDDIR)/client/cd_music.o \
+	$(BUILDDIR)/client/snd_music.o \
 	$(BUILDDIR)/client/qmenu.o \
 	$(BUILDDIR)/client/m_flash.o \
 	\
@@ -237,7 +237,7 @@ $(BUILDDIR)/client/snd_source.o : $(CLIENT_DIR)/snd_source.c
 $(BUILDDIR)/client/snd_wav.o :    $(CLIENT_DIR)/snd_wav.c
 	$(DO_CC)
 
-$(BUILDDIR)/client/cd_music.o :   $(CLIENT_DIR)/cd_music.c
+$(BUILDDIR)/client/snd_music.o :  $(CLIENT_DIR)/snd_music.c
 	$(DO_CC)
 
 $(BUILDDIR)/client/qmenu.o :      $(CLIENT_DIR)/qmenu.c
