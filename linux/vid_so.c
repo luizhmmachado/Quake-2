@@ -206,7 +206,7 @@ qboolean VID_LoadRefresh( char *name )
 	if (config_dir[0] != '\0')
 		path_result = snprintf(fn, sizeof(fn), "%s/%s", config_dir, name);
 	if (path_result >= 0 && path_result < (int)sizeof(fn) && access(fn, R_OK) == 0) {
-		Com_Printf("Loading renderer from configured path: %s\n", fn);
+		Com_DPrintf("Loading renderer from configured path: %s\n", fn);
 	} else {
 		/* Build outputs place the renderer beside the executable. */
 		path_length = readlink("/proc/self/exe", executable_path,

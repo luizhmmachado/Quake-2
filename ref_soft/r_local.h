@@ -160,7 +160,7 @@ extern oldrefdef_t      r_refdef;
 										//  polygon (while processing)
 // !!! if this is changed, it must be changed in d_ifacea.h too !!!
 #define MAXHEIGHT       1200
-#define MAXWIDTH        1600
+#define MAXWIDTH        1920            // widest mode in linux/vid_modes.h
 
 #define INFINITE_DISTANCE       0x10000         // distance that's always guaranteed to
 										//  be farther away than anything in
@@ -169,8 +169,9 @@ extern oldrefdef_t      r_refdef;
 
 // d_iface.h: interface header file for rasterization driver modules
 
-#define WARP_WIDTH              320
-#define WARP_HEIGHT             240
+// the underwater view is rendered at full resolution into r_warpbuffer and
+// D_WarpScreen scales the wave from this width, so it looks the same everywhere
+#define WARP_REFERENCE_WIDTH    320
 
 #define MAX_LBM_HEIGHT  480
 
@@ -186,6 +187,9 @@ extern oldrefdef_t      r_refdef;
 
 // !!! if this is changed, it must be changed in d_ifacea.h too !!!
 #define CYCLE                   128             // turbulent cycle size
+
+// r_turb_turb points at table + phase (< CYCLE) and is indexed with & (CYCLE-1)
+#define TURB_TABLE_SIZE         (CYCLE * 2)
 
 #define SCANBUFFERPAD           0x1000
 
@@ -465,7 +469,7 @@ void R_DrawSurface (void);
 
 extern int              c_surf;
 
-extern byte             r_warpbuffer[WARP_WIDTH * WARP_HEIGHT];
+extern byte             *r_warpbuffer;     // vid.width * vid.height
 
 
 
@@ -512,9 +516,8 @@ extern int              r_screenwidth;
 
 extern int              r_drawnpolycount;
 
-extern int      sintable[1280];
-extern int      intsintable[1280];
-extern int		blanktable[1280];		// PGM
+extern int      sintable[TURB_TABLE_SIZE];
+extern int      blanktable[TURB_TABLE_SIZE];
 
 extern  vec3_t  vup, base_vup;
 extern  vec3_t  vpn, base_vpn;
