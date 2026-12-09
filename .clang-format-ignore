@@ -1,0 +1,5 @@
+# headers written in assembler syntax, included by the .s files: line breaks matter
+linux/qasm.h
+linux/d_ifacea.h
+ref_soft/d_ifacea.h
+ref_soft/asm_draw.h

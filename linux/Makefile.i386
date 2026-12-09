@@ -101,6 +101,24 @@ build_release:
 
 all: build_debug build_release
 
+#############################################################################
+# CODE FORMATTING (style in .clang-format, skipped files in .clang-format-ignore)
+#############################################################################
+
+FORMAT_FILES=$(shell git -C $(MOUNT_DIR) ls-files '*.c' '*.h')
+
+.PHONY: format format-check install-hooks
+
+format:
+	@cd $(MOUNT_DIR) && clang-format -i $(FORMAT_FILES)
+
+format-check:
+	@cd $(MOUNT_DIR) && clang-format --dry-run --Werror $(FORMAT_FILES) && echo "all files formatted"
+
+# makes git run scripts/hooks/pre-commit, which rejects unformatted commits
+install-hooks:
+	git -C $(MOUNT_DIR) config core.hooksPath scripts/hooks
+
 targets: $(TARGETS)
 
 #############################################################################

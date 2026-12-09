@@ -20,6 +20,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdlib.h>
 #include "client.h"
 
+// MSVC inline assembly: one instruction per line, keep it as written
+// clang-format off
 #if id386
 
 static unsigned long bias;
@@ -93,3 +95,4 @@ unsigned long *x86_TimerGetHistogram( void )
 }
 
 #endif
+// clang-format on

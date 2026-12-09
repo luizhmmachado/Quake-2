@@ -19,19 +19,19 @@
 #include "../linux/rw_linux.h"
 
 // Structure containing functions exported from refresh DLL
-refexport_t	re;
+refexport_t re;
 
 // Console variables that we need to access from this module
-cvar_t		*vid_gamma;
-cvar_t		*vid_ref;			// Name of Refresh DLL loaded
-cvar_t		*vid_xpos;			// X coordinate of window position
-cvar_t		*vid_ypos;			// Y coordinate of window position
-cvar_t		*vid_fullscreen;
+cvar_t *vid_gamma;
+cvar_t *vid_ref;  // Name of Refresh DLL loaded
+cvar_t *vid_xpos; // X coordinate of window position
+cvar_t *vid_ypos; // Y coordinate of window position
+cvar_t *vid_fullscreen;
 
 // Global variables used internally by this module
-viddef_t	viddef;				// global video state; used by other modules
-void		*reflib_library;		// Handle to refresh DLL 
-qboolean	reflib_active = 0;
+viddef_t viddef;      // global video state; used by other modules
+void *reflib_library; // Handle to refresh DLL
+qboolean reflib_active = 0;
 
 /** KEYBOARD **************************************************************/
 
@@ -52,7 +52,7 @@ void (*RW_IN_Commands_fp)(void);
 void (*RW_IN_Move_fp)(usercmd_t *cmd);
 void (*RW_IN_Frame_fp)(void);
 
-void Real_IN_Init (void);
+void Real_IN_Init(void);
 
 /*
 ==========================================================================
@@ -62,34 +62,32 @@ DLL GLUE
 ==========================================================================
 */
 
-#define	MAXPRINTMSG	4096
-void VID_Printf (int print_level, char *fmt, ...)
-{
-	va_list		argptr;
-	char		msg[MAXPRINTMSG];
-	static qboolean	inupdate;
-	
-	va_start (argptr,fmt);
-	vsprintf (msg,fmt,argptr);
-	va_end (argptr);
+#define MAXPRINTMSG 4096
+void VID_Printf(int print_level, char *fmt, ...) {
+    va_list argptr;
+    char msg[MAXPRINTMSG];
+    static qboolean inupdate;
 
-	if (print_level == PRINT_ALL)
-		Com_Printf ("%s", msg);
-	else
-		Com_DPrintf ("%s", msg);
+    va_start(argptr, fmt);
+    vsprintf(msg, fmt, argptr);
+    va_end(argptr);
+
+    if (print_level == PRINT_ALL)
+        Com_Printf("%s", msg);
+    else
+        Com_DPrintf("%s", msg);
 }
 
-void VID_Error (int err_level, char *fmt, ...)
-{
-	va_list		argptr;
-	char		msg[MAXPRINTMSG];
-	static qboolean	inupdate;
-	
-	va_start (argptr,fmt);
-	vsprintf (msg,fmt,argptr);
-	va_end (argptr);
+void VID_Error(int err_level, char *fmt, ...) {
+    va_list argptr;
+    char msg[MAXPRINTMSG];
+    static qboolean inupdate;
 
-	Com_Error (err_level,"%s", msg);
+    va_start(argptr, fmt);
+    vsprintf(msg, fmt, argptr);
+    va_end(argptr);
+
+    Com_Error(err_level, "%s", msg);
 }
 
 //==========================================================================
@@ -103,56 +101,51 @@ simply by setting the modified flag for the vid_ref variable, which will
 cause the entire video mode and refresh DLL to be reset on the next frame.
 ============
 */
-void VID_Restart_f (void)
-{
-	vid_ref->modified = true;
+void VID_Restart_f(void) {
+    vid_ref->modified = true;
 }
 
 
+qboolean VID_GetModeInfo(int *width, int *height, int mode) {
+    if (mode < 0 || mode >= LINUX_VID_MODE_COUNT)
+        return false;
 
-qboolean VID_GetModeInfo( int *width, int *height, int mode )
-{
-	if ( mode < 0 || mode >= LINUX_VID_MODE_COUNT )
-		return false;
+    *width = linux_vid_modes[mode].width;
+    *height = linux_vid_modes[mode].height;
 
-	*width  = linux_vid_modes[mode].width;
-	*height = linux_vid_modes[mode].height;
-
-	return true;
+    return true;
 }
 
 /*
 ** VID_NewWindow
 */
-void VID_NewWindow ( int width, int height)
-{
-	viddef.width  = width;
-	viddef.height = height;
+void VID_NewWindow(int width, int height) {
+    viddef.width = width;
+    viddef.height = height;
 }
 
-void VID_FreeReflib (void)
-{
-	if (reflib_library) {
-		if (KBD_Close_fp)
-			KBD_Close_fp();
-		if (RW_IN_Shutdown_fp)
-			RW_IN_Shutdown_fp();
-		dlclose(reflib_library);
-	}
+void VID_FreeReflib(void) {
+    if (reflib_library) {
+        if (KBD_Close_fp)
+            KBD_Close_fp();
+        if (RW_IN_Shutdown_fp)
+            RW_IN_Shutdown_fp();
+        dlclose(reflib_library);
+    }
 
-	KBD_Init_fp = NULL;
-	KBD_Update_fp = NULL;
-	KBD_Close_fp = NULL;
-	RW_IN_Init_fp = NULL;
-	RW_IN_Shutdown_fp = NULL;
-	RW_IN_Activate_fp = NULL;
-	RW_IN_Commands_fp = NULL;
-	RW_IN_Move_fp = NULL;
-	RW_IN_Frame_fp = NULL;
+    KBD_Init_fp = NULL;
+    KBD_Update_fp = NULL;
+    KBD_Close_fp = NULL;
+    RW_IN_Init_fp = NULL;
+    RW_IN_Shutdown_fp = NULL;
+    RW_IN_Activate_fp = NULL;
+    RW_IN_Commands_fp = NULL;
+    RW_IN_Move_fp = NULL;
+    RW_IN_Frame_fp = NULL;
 
-	memset (&re, 0, sizeof(re));
-	reflib_library = NULL;
-	reflib_active  = false;
+    memset(&re, 0, sizeof(re));
+    reflib_library = NULL;
+    reflib_active = false;
 }
 
 /*
@@ -160,185 +153,177 @@ void VID_FreeReflib (void)
 VID_LoadRefresh
 ==============
 */
-qboolean VID_LoadRefresh( char *name )
-{
-	refimport_t	ri;
-	GetRefAPI_t	GetRefAPI;
-	char	fn[MAX_OSPATH];
-	char	config_dir[MAX_OSPATH];
-	char	executable_path[MAX_OSPATH];
-	char	*last_slash;
-	struct stat st;
-	extern uid_t saved_euid;
-	FILE *fp;
-	ssize_t path_length;
-	int path_result;
-	
-	if ( reflib_active )
-	{
-		if (KBD_Close_fp)
-			KBD_Close_fp();
-		if (RW_IN_Shutdown_fp)
-			RW_IN_Shutdown_fp();
-		KBD_Close_fp = NULL;
-		RW_IN_Shutdown_fp = NULL;
-		re.Shutdown();
-		VID_FreeReflib ();
-	}
+qboolean VID_LoadRefresh(char *name) {
+    refimport_t ri;
+    GetRefAPI_t GetRefAPI;
+    char fn[MAX_OSPATH];
+    char config_dir[MAX_OSPATH];
+    char executable_path[MAX_OSPATH];
+    char *last_slash;
+    struct stat st;
+    extern uid_t saved_euid;
+    FILE *fp;
+    ssize_t path_length;
+    int path_result;
 
-	Com_Printf( "------- Loading %s -------\n", name );
+    if (reflib_active) {
+        if (KBD_Close_fp)
+            KBD_Close_fp();
+        if (RW_IN_Shutdown_fp)
+            RW_IN_Shutdown_fp();
+        KBD_Close_fp = NULL;
+        RW_IN_Shutdown_fp = NULL;
+        re.Shutdown();
+        VID_FreeReflib();
+    }
 
-	//regain root
-	seteuid(saved_euid);
+    Com_Printf("------- Loading %s -------\n", name);
 
-	config_dir[0] = '\0';
-	if ((fp = fopen(SO_FILE, "r")) != NULL) {
-		if (fgets(config_dir, sizeof(config_dir), fp) != NULL) {
-			size_t len = strlen(config_dir);
-			while (len > 0 && (config_dir[len - 1] == '\n' || config_dir[len - 1] == '\r'))
-				config_dir[--len] = '\0';
-		}
-		fclose(fp);
-	}
+    //regain root
+    seteuid(saved_euid);
 
-	fn[0] = '\0';
-	path_result = -1;
-	if (config_dir[0] != '\0')
-		path_result = snprintf(fn, sizeof(fn), "%s/%s", config_dir, name);
-	if (path_result >= 0 && path_result < (int)sizeof(fn) && access(fn, R_OK) == 0) {
-		Com_DPrintf("Loading renderer from configured path: %s\n", fn);
-	} else {
-		/* Build outputs place the renderer beside the executable. */
-		path_length = readlink("/proc/self/exe", executable_path,
-		                       sizeof(executable_path) - 1);
-		if (path_length < 0) {
-			Com_Printf("LoadLibrary(\"%s\") failed: no usable " SO_FILE
-			           " entry and cannot locate the executable: %s\n",
-			           name, strerror(errno));
-			return false;
-		}
-		executable_path[path_length] = '\0';
-		last_slash = strrchr(executable_path, '/');
-		if (last_slash == NULL) {
-			Com_Printf("LoadLibrary(\"%s\") failed: cannot locate executable directory\n", name);
-			return false;
-		}
-		last_slash[1] = '\0';
-		path_result = snprintf(fn, sizeof(fn), "%s%s", executable_path, name);
-		if (path_result < 0 || path_result >= (int)sizeof(fn) ||
-		    access(fn, R_OK) != 0) {
-			Com_Printf("LoadLibrary(\"%s\") failed: not found beside executable (%s)\n",
-			           name, fn);
-			return false;
-		}
-		Com_Printf("Configured renderer path unavailable; using %s\n", fn);
-	}
+    config_dir[0] = '\0';
+    if ((fp = fopen(SO_FILE, "r")) != NULL) {
+        if (fgets(config_dir, sizeof(config_dir), fp) != NULL) {
+            size_t len = strlen(config_dir);
+            while (len > 0 && (config_dir[len - 1] == '\n' || config_dir[len - 1] == '\r'))
+                config_dir[--len] = '\0';
+        }
+        fclose(fp);
+    }
 
-	// permission checking
-	if (strstr(fn, "softx") == NULL) { // softx doesn't require root
-		if (stat(fn, &st) == -1) {
-			Com_Printf( "LoadLibrary(\"%s\") failed: %s\n", name, strerror(errno));
-			return false;
-		}
-		if (st.st_uid != 0) {
-			Com_Printf( "LoadLibrary(\"%s\") failed: ref is not owned by root\n", name);
-			return false;
-		}
+    fn[0] = '\0';
+    path_result = -1;
+    if (config_dir[0] != '\0')
+        path_result = snprintf(fn, sizeof(fn), "%s/%s", config_dir, name);
+    if (path_result >= 0 && path_result < (int)sizeof(fn) && access(fn, R_OK) == 0) {
+        Com_DPrintf("Loading renderer from configured path: %s\n", fn);
+    } else {
+        /* Build outputs place the renderer beside the executable. */
+        path_length = readlink("/proc/self/exe", executable_path, sizeof(executable_path) - 1);
+        if (path_length < 0) {
+            Com_Printf("LoadLibrary(\"%s\") failed: no usable " SO_FILE
+                       " entry and cannot locate the executable: %s\n",
+                       name, strerror(errno));
+            return false;
+        }
+        executable_path[path_length] = '\0';
+        last_slash = strrchr(executable_path, '/');
+        if (last_slash == NULL) {
+            Com_Printf("LoadLibrary(\"%s\") failed: cannot locate executable directory\n", name);
+            return false;
+        }
+        last_slash[1] = '\0';
+        path_result = snprintf(fn, sizeof(fn), "%s%s", executable_path, name);
+        if (path_result < 0 || path_result >= (int)sizeof(fn) || access(fn, R_OK) != 0) {
+            Com_Printf("LoadLibrary(\"%s\") failed: not found beside executable (%s)\n", name, fn);
+            return false;
+        }
+        Com_Printf("Configured renderer path unavailable; using %s\n", fn);
+    }
+
+    // permission checking
+    if (strstr(fn, "softx") == NULL) { // softx doesn't require root
+        if (stat(fn, &st) == -1) {
+            Com_Printf("LoadLibrary(\"%s\") failed: %s\n", name, strerror(errno));
+            return false;
+        }
+        if (st.st_uid != 0) {
+            Com_Printf("LoadLibrary(\"%s\") failed: ref is not owned by root\n", name);
+            return false;
+        }
 #if 0
 		if ((st.st_mode & 0777) & ~0700) {
 			Com_Printf( "LoadLibrary(\"%s\") failed: invalid permissions, must be 700 for security considerations\n", name);
 			return false;
 		}
 #endif
-	} else {
-		// softx requires we give up root now
-		setreuid(getuid(), getuid());
-		setegid(getgid());
-	}
+    } else {
+        // softx requires we give up root now
+        setreuid(getuid(), getuid());
+        setegid(getgid());
+    }
 
-	if ( ( reflib_library = dlopen( fn, RTLD_NOW ) ) == 0 )
-	{
-		Com_Printf( "LoadLibrary(\"%s\") failed: %s\n", name , dlerror());
-		return false;
-	}
+    if ((reflib_library = dlopen(fn, RTLD_NOW)) == 0) {
+        Com_Printf("LoadLibrary(\"%s\") failed: %s\n", name, dlerror());
+        return false;
+    }
 
-	ri.Cmd_AddCommand = Cmd_AddCommand;
-	ri.Cmd_RemoveCommand = Cmd_RemoveCommand;
-	ri.Cmd_Argc = Cmd_Argc;
-	ri.Cmd_Argv = Cmd_Argv;
-	ri.Cmd_ExecuteText = Cbuf_ExecuteText;
-	ri.Con_Printf = VID_Printf;
-	ri.Sys_Error = VID_Error;
-	ri.FS_LoadFile = FS_LoadFile;
-	ri.FS_FreeFile = FS_FreeFile;
-	ri.FS_Gamedir = FS_Gamedir;
-	ri.Cvar_Get = Cvar_Get;
-	ri.Cvar_Set = Cvar_Set;
-	ri.Cvar_SetValue = Cvar_SetValue;
-	ri.Vid_GetModeInfo = VID_GetModeInfo;
-	ri.Vid_MenuInit = VID_MenuInit;
-	ri.Vid_NewWindow = VID_NewWindow;
+    ri.Cmd_AddCommand = Cmd_AddCommand;
+    ri.Cmd_RemoveCommand = Cmd_RemoveCommand;
+    ri.Cmd_Argc = Cmd_Argc;
+    ri.Cmd_Argv = Cmd_Argv;
+    ri.Cmd_ExecuteText = Cbuf_ExecuteText;
+    ri.Con_Printf = VID_Printf;
+    ri.Sys_Error = VID_Error;
+    ri.FS_LoadFile = FS_LoadFile;
+    ri.FS_FreeFile = FS_FreeFile;
+    ri.FS_Gamedir = FS_Gamedir;
+    ri.Cvar_Get = Cvar_Get;
+    ri.Cvar_Set = Cvar_Set;
+    ri.Cvar_SetValue = Cvar_SetValue;
+    ri.Vid_GetModeInfo = VID_GetModeInfo;
+    ri.Vid_MenuInit = VID_MenuInit;
+    ri.Vid_NewWindow = VID_NewWindow;
 
-	if ( ( GetRefAPI = (void *) dlsym( reflib_library, "GetRefAPI" ) ) == 0 )
-		Com_Error( ERR_FATAL, "dlsym failed on %s", name );
+    if ((GetRefAPI = (void *)dlsym(reflib_library, "GetRefAPI")) == 0)
+        Com_Error(ERR_FATAL, "dlsym failed on %s", name);
 
-	re = GetRefAPI( ri );
+    re = GetRefAPI(ri);
 
-	if (re.api_version != API_VERSION)
-	{
-		VID_FreeReflib ();
-		Com_Error (ERR_FATAL, "%s has incompatible api_version", name);
-	}
+    if (re.api_version != API_VERSION) {
+        VID_FreeReflib();
+        Com_Error(ERR_FATAL, "%s has incompatible api_version", name);
+    }
 
-	/* Init IN (Mouse) */
-	in_state.IN_CenterView_fp = IN_CenterView;
-	in_state.Key_Event_fp = Do_Key_Event;
-	in_state.viewangles = cl.viewangles;
-	in_state.in_strafe_state = &in_strafe.state;
+    /* Init IN (Mouse) */
+    in_state.IN_CenterView_fp = IN_CenterView;
+    in_state.Key_Event_fp = Do_Key_Event;
+    in_state.viewangles = cl.viewangles;
+    in_state.in_strafe_state = &in_strafe.state;
 
-	if ((RW_IN_Init_fp = dlsym(reflib_library, "RW_IN_Init")) == NULL ||
-		(RW_IN_Shutdown_fp = dlsym(reflib_library, "RW_IN_Shutdown")) == NULL ||
-		(RW_IN_Activate_fp = dlsym(reflib_library, "RW_IN_Activate")) == NULL ||
-		(RW_IN_Commands_fp = dlsym(reflib_library, "RW_IN_Commands")) == NULL ||
-		(RW_IN_Move_fp = dlsym(reflib_library, "RW_IN_Move")) == NULL ||
-		(RW_IN_Frame_fp = dlsym(reflib_library, "RW_IN_Frame")) == NULL)
-		Sys_Error("No RW_IN functions in REF.\n");
+    if ((RW_IN_Init_fp = dlsym(reflib_library, "RW_IN_Init")) == NULL ||
+        (RW_IN_Shutdown_fp = dlsym(reflib_library, "RW_IN_Shutdown")) == NULL ||
+        (RW_IN_Activate_fp = dlsym(reflib_library, "RW_IN_Activate")) == NULL ||
+        (RW_IN_Commands_fp = dlsym(reflib_library, "RW_IN_Commands")) == NULL ||
+        (RW_IN_Move_fp = dlsym(reflib_library, "RW_IN_Move")) == NULL ||
+        (RW_IN_Frame_fp = dlsym(reflib_library, "RW_IN_Frame")) == NULL)
+        Sys_Error("No RW_IN functions in REF.\n");
 
-	Real_IN_Init();
+    Real_IN_Init();
 
-	if ( re.Init( 0, 0 ) == -1 )
-	{
-		re.Shutdown();
-		VID_FreeReflib ();
-		return false;
-	}
+    if (re.Init(0, 0) == -1) {
+        re.Shutdown();
+        VID_FreeReflib();
+        return false;
+    }
 
-	/* Init KBD */
+    /* Init KBD */
 #if 1
-	if ((KBD_Init_fp = dlsym(reflib_library, "KBD_Init")) == NULL ||
-		(KBD_Update_fp = dlsym(reflib_library, "KBD_Update")) == NULL ||
-		(KBD_Close_fp = dlsym(reflib_library, "KBD_Close")) == NULL)
-		Sys_Error("No KBD functions in REF.\n");
+    if ((KBD_Init_fp = dlsym(reflib_library, "KBD_Init")) == NULL ||
+        (KBD_Update_fp = dlsym(reflib_library, "KBD_Update")) == NULL ||
+        (KBD_Close_fp = dlsym(reflib_library, "KBD_Close")) == NULL)
+        Sys_Error("No KBD functions in REF.\n");
 #else
-	{
-		void KBD_Init(void);
-		void KBD_Update(void);
-		void KBD_Close(void);
+    {
+        void KBD_Init(void);
+        void KBD_Update(void);
+        void KBD_Close(void);
 
-		KBD_Init_fp = KBD_Init;
-		KBD_Update_fp = KBD_Update;
-		KBD_Close_fp = KBD_Close;
-	}
+        KBD_Init_fp = KBD_Init;
+        KBD_Update_fp = KBD_Update;
+        KBD_Close_fp = KBD_Close;
+    }
 #endif
-	KBD_Init_fp(Do_Key_Event);
+    KBD_Init_fp(Do_Key_Event);
 
-	// give up root now
-	setreuid(getuid(), getuid());
-	setegid(getgid());
+    // give up root now
+    setreuid(getuid(), getuid());
+    setegid(getgid());
 
-	Com_Printf( "------------------------------------\n");
-	reflib_active = true;
-	return true;
+    Com_Printf("------------------------------------\n");
+    reflib_active = true;
+    return true;
 }
 
 #define REF_SOFT_X11 "softx"
@@ -352,8 +337,7 @@ The software refresh this build can actually load: the X11 one when a
 display is available, the console one otherwise.
 ============
 */
-static const char *VID_DefaultRef (void)
-{
+static const char *VID_DefaultRef(void) {
     if (getenv("DISPLAY"))
         return REF_SOFT_X11;
 
@@ -369,55 +353,49 @@ is to check to see if any of the video mode parameters have changed, and if they
 update the rendering DLL and/or video mode to match.
 ============
 */
-void VID_CheckChanges (void)
-{
-	char name[100];
-	cvar_t *sw_mode;
+void VID_CheckChanges(void) {
+    char name[100];
+    cvar_t *sw_mode;
 
-	if ( vid_ref->modified )
-	{
-		S_StopAllSounds();
-	}
+    if (vid_ref->modified) {
+        S_StopAllSounds();
+    }
 
-	while (vid_ref->modified)
-	{
-		/*
+    while (vid_ref->modified) {
+        /*
 		** refresh has changed
 		*/
-		vid_ref->modified = false;
-		vid_fullscreen->modified = true;
-		cl.refresh_prepped = false;
-		cls.disable_screen = true;
+        vid_ref->modified = false;
+        vid_fullscreen->modified = true;
+        cl.refresh_prepped = false;
+        cls.disable_screen = true;
 
-		sprintf( name, "ref_%s.so", vid_ref->string );
-		if ( !VID_LoadRefresh( name ) )
-		{
-			if ( strcmp (vid_ref->string, REF_SOFT_CONSOLE) == 0 ||
-				strcmp (vid_ref->string, REF_SOFT_X11) == 0 ) {
-Com_Printf("Refresh failed\n");
-				sw_mode = Cvar_Get( "sw_mode", "0", 0 );
-				if (sw_mode->value != 0) {
-Com_Printf("Trying mode 0\n");
-					Cvar_SetValue("sw_mode", 0);
-					if ( !VID_LoadRefresh( name ) )
-						Com_Error (ERR_FATAL, "Couldn't fall back to software refresh!");
-				} else
-					Com_Error (ERR_FATAL, "Couldn't fall back to software refresh!");
-			}
+        sprintf(name, "ref_%s.so", vid_ref->string);
+        if (!VID_LoadRefresh(name)) {
+            if (strcmp(vid_ref->string, REF_SOFT_CONSOLE) == 0 ||
+                strcmp(vid_ref->string, REF_SOFT_X11) == 0) {
+                Com_Printf("Refresh failed\n");
+                sw_mode = Cvar_Get("sw_mode", "0", 0);
+                if (sw_mode->value != 0) {
+                    Com_Printf("Trying mode 0\n");
+                    Cvar_SetValue("sw_mode", 0);
+                    if (!VID_LoadRefresh(name))
+                        Com_Error(ERR_FATAL, "Couldn't fall back to software refresh!");
+                } else
+                    Com_Error(ERR_FATAL, "Couldn't fall back to software refresh!");
+            }
 
-			Cvar_Set( "vid_ref", (char *)VID_DefaultRef() );
+            Cvar_Set("vid_ref", (char *)VID_DefaultRef());
 
-			/*
+            /*
 			** drop the console if we fail to load a refresh
 			*/
-			if ( cls.key_dest != key_console )
-			{
-				Con_ToggleConsole_f();
-			}
-		}
-		cls.disable_screen = false;
-	}
-
+            if (cls.key_dest != key_console) {
+                Con_ToggleConsole_f();
+            }
+        }
+        cls.disable_screen = false;
+    }
 }
 
 /*
@@ -425,23 +403,22 @@ Com_Printf("Trying mode 0\n");
 VID_Init
 ============
 */
-void VID_Init (void)
-{
-	/* Create the video variables so we know how to start the graphics drivers */
-	vid_ref = Cvar_Get ("vid_ref", (char *)VID_DefaultRef(), CVAR_ARCHIVE);
-	vid_xpos = Cvar_Get ("vid_xpos", "3", CVAR_ARCHIVE);
-	vid_ypos = Cvar_Get ("vid_ypos", "22", CVAR_ARCHIVE);
-	vid_fullscreen = Cvar_Get ("vid_fullscreen", "0", CVAR_ARCHIVE);
-	vid_gamma = Cvar_Get( "vid_gamma", "1", CVAR_ARCHIVE );
+void VID_Init(void) {
+    /* Create the video variables so we know how to start the graphics drivers */
+    vid_ref = Cvar_Get("vid_ref", (char *)VID_DefaultRef(), CVAR_ARCHIVE);
+    vid_xpos = Cvar_Get("vid_xpos", "3", CVAR_ARCHIVE);
+    vid_ypos = Cvar_Get("vid_ypos", "22", CVAR_ARCHIVE);
+    vid_fullscreen = Cvar_Get("vid_fullscreen", "0", CVAR_ARCHIVE);
+    vid_gamma = Cvar_Get("vid_gamma", "1", CVAR_ARCHIVE);
 
-	/* Add some console commands that we want to handle */
-	Cmd_AddCommand ("vid_restart", VID_Restart_f);
+    /* Add some console commands that we want to handle */
+    Cmd_AddCommand("vid_restart", VID_Restart_f);
 
-	/* Disable the 3Dfx splash screen */
-	putenv("FX_GLIDE_NO_SPLASH=0");
-		
-	/* Start the graphics mode and load refresh DLL */
-	VID_CheckChanges();
+    /* Disable the 3Dfx splash screen */
+    putenv("FX_GLIDE_NO_SPLASH=0");
+
+    /* Start the graphics mode and load refresh DLL */
+    VID_CheckChanges();
 }
 
 /*
@@ -449,19 +426,17 @@ void VID_Init (void)
 VID_Shutdown
 ============
 */
-void VID_Shutdown (void)
-{
-	if ( reflib_active )
-	{
-		if (KBD_Close_fp)
-			KBD_Close_fp();
-		if (RW_IN_Shutdown_fp)
-			RW_IN_Shutdown_fp();
-		KBD_Close_fp = NULL;
-		RW_IN_Shutdown_fp = NULL;
-		re.Shutdown ();
-		VID_FreeReflib ();
-	}
+void VID_Shutdown(void) {
+    if (reflib_active) {
+        if (KBD_Close_fp)
+            KBD_Close_fp();
+        if (RW_IN_Shutdown_fp)
+            RW_IN_Shutdown_fp();
+        KBD_Close_fp = NULL;
+        RW_IN_Shutdown_fp = NULL;
+        re.Shutdown();
+        VID_FreeReflib();
+    }
 }
 
 
@@ -469,51 +444,43 @@ void VID_Shutdown (void)
 /* INPUT                                                                     */
 /*****************************************************************************/
 
-cvar_t	*in_joystick;
+cvar_t *in_joystick;
 
 // This if fake, it's acutally done by the Refresh load
-void IN_Init (void)
-{
-	in_joystick	= Cvar_Get ("in_joystick", "0", CVAR_ARCHIVE);
+void IN_Init(void) {
+    in_joystick = Cvar_Get("in_joystick", "0", CVAR_ARCHIVE);
 }
 
-void Real_IN_Init (void)
-{
-	if (RW_IN_Init_fp)
-		RW_IN_Init_fp(&in_state);
+void Real_IN_Init(void) {
+    if (RW_IN_Init_fp)
+        RW_IN_Init_fp(&in_state);
 }
 
-void IN_Shutdown (void)
-{
-	if (RW_IN_Shutdown_fp)
-		RW_IN_Shutdown_fp();
+void IN_Shutdown(void) {
+    if (RW_IN_Shutdown_fp)
+        RW_IN_Shutdown_fp();
 }
 
-void IN_Commands (void)
-{
-	if (RW_IN_Commands_fp)
-		RW_IN_Commands_fp();
+void IN_Commands(void) {
+    if (RW_IN_Commands_fp)
+        RW_IN_Commands_fp();
 }
 
-void IN_Move (usercmd_t *cmd)
-{
-	if (RW_IN_Move_fp)
-		RW_IN_Move_fp(cmd);
+void IN_Move(usercmd_t *cmd) {
+    if (RW_IN_Move_fp)
+        RW_IN_Move_fp(cmd);
 }
 
-void IN_Frame (void)
-{
-	if (RW_IN_Frame_fp)
-		RW_IN_Frame_fp();
+void IN_Frame(void) {
+    if (RW_IN_Frame_fp)
+        RW_IN_Frame_fp();
 }
 
-void IN_Activate (qboolean active)
-{
-	if (RW_IN_Activate_fp)
-		RW_IN_Activate_fp(active);
+void IN_Activate(qboolean active) {
+    if (RW_IN_Activate_fp)
+        RW_IN_Activate_fp(active);
 }
 
-void Do_Key_Event(int key, qboolean down)
-{
-	Key_Event(key, down, Sys_Milliseconds());
+void Do_Key_Event(int key, qboolean down) {
+    Key_Event(key, down, Sys_Milliseconds());
 }
