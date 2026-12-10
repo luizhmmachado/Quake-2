@@ -124,15 +124,12 @@ machine replace x86_64 with i386.
 			 cp -a /path/to/your/original/Quake2/baseq2/* ./baseq2/
 
 
-5) Copy the game module next to the game data
+5) Game module next to the game data
 
-	 If you built debug:
-	 cp -f debugx86_64/gamex86_64.so baseq2/gamex86_64.so
-
-	 If you built release:
-	 cp -f releasex86_64/gamex86_64.so baseq2/gamex86_64.so
-
-	 Note: do this again after rebuilding if game code changed.
+	 The engine only loads the game module from baseq2/, so build_debug
+	 and build_release copy gamex86_64.so there after building. Nothing
+	 to do by hand. The last build wins: after "make all" the release
+	 module is the one in baseq2/.
 
 
 6) Music (optional)
@@ -178,12 +175,13 @@ machine replace x86_64 with i386.
 	 uses (PipeWire, PulseAudio, ALSA). Useful console settings:
 
 		 s_volume 0.7       effects volume (0 to 1)
-		 cd_volume 1        music volume (0 to 1)
+		 s_music 1          soundtrack from music/: 0 = off, 1 = on
+		 s_musicvolume 1    music volume (0 to 1)
 		 s_hrtf -1          3D sound for headphones: 0 = off, 1 = on, -1 = auto
 		 s_device ""        OpenAL output device, empty = system default
 		 s_initsound 0      start without sound
 		 soundinfo          shows the OpenAL device, sample rate and HRTF state
-		 cd play 2          plays music track 2 (cd stop, cd on, cd off)
+		 music play 2       plays music track 2 (music stop, music on, music off)
 
 
 9) If you rebuild renderer/game, run this sequence

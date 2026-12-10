@@ -27,6 +27,9 @@ LINUX_DIR=$(MOUNT_DIR)/linux
 GAME_DIR=$(MOUNT_DIR)/game
 CTF_DIR=$(MOUNT_DIR)/ctf
 XATRIX_DIR=$(MOUNT_DIR)/xatrix
+# the engine only loads the game module from the game data dirs, not the build dir
+GAME_DATA_DIR=$(MOUNT_DIR)/baseq2
+GAME_MODULE=game$(ARCH).$(SHLIBEXT)
 
 CC=gcc
 SOUND_PKGS=openal SDL2_sound
@@ -81,6 +84,8 @@ build_debug:
 		$(BUILD_DEBUG_DIR)/ctf \
 		$(BUILD_DEBUG_DIR)/xatrix
 	$(MAKE) -f $(lastword $(MAKEFILE_LIST)) targets BUILDDIR=$(BUILD_DEBUG_DIR) CFLAGS="$(DEBUG_CFLAGS)" MOUNT_DIR="$(MOUNT_DIR)"
+	@mkdir -p $(GAME_DATA_DIR)
+	cp -f $(BUILD_DEBUG_DIR)/$(GAME_MODULE) $(GAME_DATA_DIR)/$(GAME_MODULE)
 
 build_release:
 	@mkdir -p $(BUILD_RELEASE_DIR) \
@@ -91,6 +96,8 @@ build_release:
 		$(BUILD_RELEASE_DIR)/ctf \
 		$(BUILD_RELEASE_DIR)/xatrix
 	$(MAKE) -f $(lastword $(MAKEFILE_LIST)) targets BUILDDIR=$(BUILD_RELEASE_DIR) CFLAGS="$(RELEASE_CFLAGS)" MOUNT_DIR="$(MOUNT_DIR)"
+	@mkdir -p $(GAME_DATA_DIR)
+	cp -f $(BUILD_RELEASE_DIR)/$(GAME_MODULE) $(GAME_DATA_DIR)/$(GAME_MODULE)
 
 all: build_debug build_release
 
@@ -124,7 +131,7 @@ QUAKE2_OBJS = \
 	$(BUILDDIR)/client/snd_sfx.o \
 	$(BUILDDIR)/client/snd_source.o \
 	$(BUILDDIR)/client/snd_wav.o \
-	$(BUILDDIR)/client/cd_music.o \
+	$(BUILDDIR)/client/snd_music.o \
 	$(BUILDDIR)/client/qmenu.o \
 	$(BUILDDIR)/client/m_flash.o \
 	\
@@ -230,7 +237,7 @@ $(BUILDDIR)/client/snd_source.o : $(CLIENT_DIR)/snd_source.c
 $(BUILDDIR)/client/snd_wav.o :    $(CLIENT_DIR)/snd_wav.c
 	$(DO_CC)
 
-$(BUILDDIR)/client/cd_music.o :   $(CLIENT_DIR)/cd_music.c
+$(BUILDDIR)/client/snd_music.o :  $(CLIENT_DIR)/snd_music.c
 	$(DO_CC)
 
 $(BUILDDIR)/client/qmenu.o :      $(CLIENT_DIR)/qmenu.c

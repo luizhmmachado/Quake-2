@@ -206,7 +206,7 @@ qboolean VID_LoadRefresh( char *name )
 	if (config_dir[0] != '\0')
 		path_result = snprintf(fn, sizeof(fn), "%s/%s", config_dir, name);
 	if (path_result >= 0 && path_result < (int)sizeof(fn) && access(fn, R_OK) == 0) {
-		Com_Printf("Loading renderer from configured path: %s\n", fn);
+		Com_DPrintf("Loading renderer from configured path: %s\n", fn);
 	} else {
 		/* Build outputs place the renderer beside the executable. */
 		path_length = readlink("/proc/self/exe", executable_path,
@@ -341,6 +341,25 @@ qboolean VID_LoadRefresh( char *name )
 	return true;
 }
 
+#define REF_SOFT_X11 "softx"
+#define REF_SOFT_CONSOLE "soft"
+
+/*
+============
+VID_DefaultRef
+
+The software refresh this build can actually load: the X11 one when a
+display is available, the console one otherwise.
+============
+*/
+static const char *VID_DefaultRef (void)
+{
+    if (getenv("DISPLAY"))
+        return REF_SOFT_X11;
+
+    return REF_SOFT_CONSOLE;
+}
+
 /*
 ============
 VID_CheckChanges
@@ -373,8 +392,8 @@ void VID_CheckChanges (void)
 		sprintf( name, "ref_%s.so", vid_ref->string );
 		if ( !VID_LoadRefresh( name ) )
 		{
-			if ( strcmp (vid_ref->string, "soft") == 0 ||
-				strcmp (vid_ref->string, "softx") == 0 ) {
+			if ( strcmp (vid_ref->string, REF_SOFT_CONSOLE) == 0 ||
+				strcmp (vid_ref->string, REF_SOFT_X11) == 0 ) {
 Com_Printf("Refresh failed\n");
 				sw_mode = Cvar_Get( "sw_mode", "0", 0 );
 				if (sw_mode->value != 0) {
@@ -386,7 +405,7 @@ Com_Printf("Trying mode 0\n");
 					Com_Error (ERR_FATAL, "Couldn't fall back to software refresh!");
 			}
 
-			Cvar_Set( "vid_ref", "soft" );
+			Cvar_Set( "vid_ref", (char *)VID_DefaultRef() );
 
 			/*
 			** drop the console if we fail to load a refresh
@@ -409,11 +428,7 @@ VID_Init
 void VID_Init (void)
 {
 	/* Create the video variables so we know how to start the graphics drivers */
-	// if DISPLAY is defined, try X
-	if (getenv("DISPLAY"))
-		vid_ref = Cvar_Get ("vid_ref", "softx", CVAR_ARCHIVE);
-	else
-		vid_ref = Cvar_Get ("vid_ref", "soft", CVAR_ARCHIVE);
+	vid_ref = Cvar_Get ("vid_ref", (char *)VID_DefaultRef(), CVAR_ARCHIVE);
 	vid_xpos = Cvar_Get ("vid_xpos", "3", CVAR_ARCHIVE);
 	vid_ypos = Cvar_Get ("vid_ypos", "22", CVAR_ARCHIVE);
 	vid_fullscreen = Cvar_Get ("vid_fullscreen", "0", CVAR_ARCHIVE);

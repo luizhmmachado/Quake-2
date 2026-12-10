@@ -82,36 +82,18 @@ static Key_Event_fp_t Key_Event_fp = NULL;
 
 void KBD_Init(Key_Event_fp_t fp)
 {
-    //ri.Con_Printf(PRINT_ALL, "DEBUG: KBD_Init\n");
-
     Key_Event_fp = fp;
-
-    //ri.Con_Printf(
-        //PRINT_ALL,
-        //"DEBUG: Key_Event_fp=%p\n",
-        //(void *)Key_Event_fp
-    //);
 }
 
 void KBD_Update(void)
 {
-    //printf(">>> SDL Sys_SendKeyEvents <<<\n");
     SDL_Event event;
 
-    //ri.Con_Printf(PRINT_ALL, "DEBUG: Sys_SendKeyEvents BEGIN\n");
-
     while (SDL_PollEvent(&event)) {
-
-        //ri.Con_Printf(
-          //  PRINT_ALL,
-            //"DEBUG: SDL event type=%u\n",
-            //event.type
-        //);
 
         switch (event.type) {
 
             case SDL_QUIT:
-                //ri.Con_Printf(PRINT_ALL, "DEBUG: SDL_QUIT\n");
                 Cbuf_AddText("quit\n");
                 break;
 
@@ -123,8 +105,6 @@ void KBD_Update(void)
                 break;
 
             case SDL_MOUSEMOTION:
-                //ri.Con_Printf(PRINT_ALL, "DEBUG: SDL_MOUSEMOTION\n");
-
                 if (SDL_GetRelativeMouseMode()) {
                     mx += event.motion.xrel;
                     my += event.motion.yrel;
@@ -134,9 +114,6 @@ void KBD_Update(void)
 
             case SDL_KEYDOWN:
             case SDL_KEYUP: {
-                //ri.Con_Printf(PRINT_ALL, "DEBUG: SDL_KEY\n");
-
-
                 int qkey = MapKey(event.key.keysym.sym);
 
 				if (event.type == SDL_KEYDOWN) {
@@ -145,28 +122,12 @@ void KBD_Update(void)
                 	}
            		}
 
-                //ri.Con_Printf(
-                  //  PRINT_ALL,
-                    //"DEBUG: qkey=%d\n",
-                    //qkey
-                //);
-
                 if (qkey != 0 && Key_Event_fp) {
 
                     qboolean down =
                         (event.type == SDL_KEYDOWN) ? true : false;
 
-                    //ri.Con_Printf(
-                      //  PRINT_ALL,
-                        //"DEBUG: chamando Key_Event_fp\n"
-                    //);
-
                     Key_Event_fp(qkey, down);
-
-                    //ri.Con_Printf(
-                      //  PRINT_ALL,
-                        //"DEBUG: Key_Event_fp terminou\n"
-                    //);
                 }
 
                 break;
@@ -174,11 +135,6 @@ void KBD_Update(void)
 
             case SDL_MOUSEBUTTONDOWN:
             case SDL_MOUSEBUTTONUP: {
-                //ri.Con_Printf(
-                  //  PRINT_ALL,
-                    //"DEBUG: SDL_MOUSEBUTTON\n"
-                //);
-
                 qboolean down =
                     (event.type == SDL_MOUSEBUTTONDOWN)
                     ? true
@@ -211,12 +167,6 @@ void KBD_Update(void)
             }
 
             case SDL_MOUSEWHEEL:
-
-                //ri.Con_Printf(
-                  //  PRINT_ALL,
-                    //"DEBUG: SDL_MOUSEWHEEL\n"
-                //);
-
                 if (Key_Event_fp) {
 
                     if (event.wheel.y > 0) {
@@ -373,7 +323,6 @@ int SWimp_Init(void *hInstance, void *wndProc)
 
 qboolean SWimp_InitGraphics(qboolean windowed)
 {
-    ri.Con_Printf(PRINT_ALL, "--> SWimp_InitGraphics EXECUTOU!\n");
     // 1. Limpeza rigorosa de recursos antigos (Prevenção de memory leak)
     if (vid.buffer) { free(vid.buffer); vid.buffer = NULL; }
     if (argb_buffer) { free(argb_buffer); argb_buffer = NULL; }

@@ -31,63 +31,73 @@ int				r_turb_spancount;
 void D_DrawTurbulent8Span (void);
 
 
+// the wave amplitude grows with the view width, up to this at MAXWIDTH
+#define MAX_WAVE_AMPLITUDE  (AMP2 * MAXWIDTH / WARP_REFERENCE_WIDTH)
+
+/*
+=============
+D_WaveShift
+
+Shift in pixels, from 0 to 2 * amplitude, of the underwater wave at
+position. The wave is stretched by wave_scale so one period covers the
+same fraction of the screen as it did at WARP_REFERENCE_WIDTH.
+=============
+*/
+static int D_WaveShift (int position, float wave_scale, int wave_phase, int amplitude)
+{
+	float angle = (position / wave_scale + wave_phase) * 2 * M_PI / CYCLE;
+	return (int)(amplitude + sin (angle) * amplitude);
+}
+
 /*
 =============
 D_WarpScreen
 
-this performs a slight compression of the screen at the same time as
-the sine warp, to keep the edges from wrapping
+Copies the view rendered in r_warpbuffer to the screen with a sine warp,
+squeezing it by 2 * amplitude pixels at the same time so the shifted
+pixels never read past the edges of the view
 =============
 */
 void D_WarpScreen (void)
 {
-	int		w, h;
-	int		u,v, u2, v2;
-	byte	*dest;
-	int		*turb;
-	int		*col;
-	byte	**row;
+	// screen row/column (plus the squeeze margin) -> row/column it samples in r_warpbuffer
+	static byte	*source_rows[MAXHEIGHT + MAX_WAVE_AMPLITUDE * 2];
+	static int	source_columns[MAXWIDTH + MAX_WAVE_AMPLITUDE * 2];
+	static int	vertical_shift_of_column[MAXWIDTH];
+	static int	horizontal_shift_of_row[MAXHEIGHT];
 
-	static int	cached_width, cached_height;
-	static byte	*rowptr[1200+AMP2*2];
-	static int	column[1600+AMP2*2];
+	int view_width = r_newrefdef.width;
+	int view_height = r_newrefdef.height;
+	float wave_scale = (float)view_width / WARP_REFERENCE_WIDTH;
+	int amplitude = (int)(AMP2 * wave_scale);
+	int wave_phase = (int)(r_newrefdef.time * SPEED) & (CYCLE - 1);
 
-	//
-	// these are constant over resolutions, and can be saved
-	//
-	w = r_newrefdef.width;
-	h = r_newrefdef.height;
-	if (w != cached_width || h != cached_height)
+	int squeezed_height = view_height + amplitude * 2;
+	for (int y = 0; y < squeezed_height; y++)
 	{
-		cached_width = w;
-		cached_height = h;
-		for (v=0 ; v<h+AMP2*2 ; v++)
-		{
-			v2 = (int)((float)v/(h + AMP2 * 2) * r_refdef.vrect.height);
-			rowptr[v] = r_warpbuffer + (WARP_WIDTH * v2);
-		}
-
-		for (u=0 ; u<w+AMP2*2 ; u++)
-		{
-			u2 = (int)((float)u/(w + AMP2 * 2) * r_refdef.vrect.width);
-			column[u] = u2;
-		}
+		int source_y = (int)((float)y / squeezed_height * view_height);
+		source_rows[y] = r_warpbuffer + vid.width * source_y;
 	}
 
-	turb = intsintable + ((int)(r_newrefdef.time*SPEED)&(CYCLE-1));
-	dest = vid.buffer + r_newrefdef.y * vid.rowbytes + r_newrefdef.x;
+	int squeezed_width = view_width + amplitude * 2;
+	for (int x = 0; x < squeezed_width; x++)
+		source_columns[x] = (int)((float)x / squeezed_width * view_width);
 
-	for (v=0 ; v<h ; v++, dest += vid.rowbytes)
+	for (int x = 0; x < view_width; x++)
+		vertical_shift_of_column[x] = D_WaveShift (x, wave_scale, wave_phase, amplitude);
+
+	for (int y = 0; y < view_height; y++)
+		horizontal_shift_of_row[y] = D_WaveShift (y, wave_scale, wave_phase, amplitude);
+
+	byte *screen_row = vid.buffer + r_newrefdef.y * vid.rowbytes + r_newrefdef.x;
+
+	for (int y = 0; y < view_height; y++, screen_row += vid.rowbytes)
 	{
-		col = &column[turb[v]];
-		row = &rowptr[v];
-		for (u=0 ; u<w ; u+=4)
-		{
-			dest[u+0] = row[turb[u+0]][col[u+0]];
-			dest[u+1] = row[turb[u+1]][col[u+1]];
-			dest[u+2] = row[turb[u+2]][col[u+2]];
-			dest[u+3] = row[turb[u+3]][col[u+3]];
-		}
+		byte **rows_from_y = &source_rows[y];
+		int *columns_of_row = &source_columns[horizontal_shift_of_row[y]];
+
+		for (int x = 0; x < view_width; x++)
+			screen_row[x] = rows_from_y[vertical_shift_of_column[x]][columns_of_row[x]];
 	}
 }
 
