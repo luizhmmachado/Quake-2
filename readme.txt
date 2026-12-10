@@ -197,6 +197,23 @@ machine replace x86_64 with i386.
 	 ./releasex86_64/quake2 +set vid_ref softx +set sw_mode 6 +set vid_fullscreen 0 +skill 1 +map demo1
 
 
+10) Code formatting
+
+	 All C code follows .clang-format (4 spaces, opening braces on the
+	 same line). Use the clang-format from 'nix develop' so everyone
+	 formats with the same version.
+
+	 Once per clone, enable the hook that rejects unformatted commits:
+		 make -f linux/Makefile.i386 install-hooks
+
+		 make -f linux/Makefile.i386 format         formats every file
+		 make -f linux/Makefile.i386 format-check   only reports, changes nothing
+
+	 Files listed in .clang-format-ignore (assembler headers) are skipped.
+	 MSVC __asm blocks are wrapped in "// clang-format off" / "on",
+	 because there every instruction has to stay on its own line.
+
+
 Troubleshooting
 
 - "Couldn't load pics/colormap.pcx"

@@ -19,6 +19,8 @@
             gnumake
             gdb
             pkg-config
+            # clang-format: everyone must format with the same version
+            clang-tools
           ];
 
           # rw_x11.c / vid_so.c need the X11 headers and libs.

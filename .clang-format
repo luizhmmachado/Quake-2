@@ -1,0 +1,36 @@
+# Code style for the whole project.
+# Format:  make -f linux/Makefile.i386 format
+# Check:   make -f linux/Makefile.i386 format-check
+Language: Cpp
+BasedOnStyle: LLVM
+
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+LineEnding: LF
+InsertNewlineAtEOF: true
+MaxEmptyLinesToKeep: 2
+
+# every opening brace stays on the same line, functions included
+BreakBeforeBraces: Attach
+IndentCaseLabels: false
+
+# space after if/for/while/switch, none between a function name and its arguments
+SpaceBeforeParens: ControlStatements
+PointerAlignment: Right
+
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+
+AlignEscapedNewlines: Left
+IndentPPDirectives: None
+
+# only whitespace may change: include order matters in this code, and
+# comments and string literals are kept exactly as written
+SortIncludes: Never
+ReflowComments: false
+BreakStringLiterals: false

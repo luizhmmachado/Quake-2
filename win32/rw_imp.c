@@ -40,73 +40,64 @@ swwstate_t sww_state;
 /*
 ** VID_CreateWindow
 */
-#define	WINDOW_CLASS_NAME "Quake 2"
+#define WINDOW_CLASS_NAME "Quake 2"
 
-void VID_CreateWindow( int width, int height, int stylebits )
-{
-	WNDCLASS		wc;
-	RECT			r;
-	cvar_t			*vid_xpos, *vid_ypos, *vid_fullscreen;
-	int				x, y, w, h;
-	int				exstyle;
+void VID_CreateWindow(int width, int height, int stylebits) {
+    WNDCLASS wc;
+    RECT r;
+    cvar_t *vid_xpos, *vid_ypos, *vid_fullscreen;
+    int x, y, w, h;
+    int exstyle;
 
-	vid_xpos = ri.Cvar_Get ("vid_xpos", "0", 0);
-	vid_ypos = ri.Cvar_Get ("vid_ypos", "0", 0);
-	vid_fullscreen = ri.Cvar_Get ("vid_fullscreen", "0", CVAR_ARCHIVE );
+    vid_xpos = ri.Cvar_Get("vid_xpos", "0", 0);
+    vid_ypos = ri.Cvar_Get("vid_ypos", "0", 0);
+    vid_fullscreen = ri.Cvar_Get("vid_fullscreen", "0", CVAR_ARCHIVE);
 
-	if ( vid_fullscreen->value )
-		exstyle = WS_EX_TOPMOST;
-	else
-		exstyle = 0;
+    if (vid_fullscreen->value)
+        exstyle = WS_EX_TOPMOST;
+    else
+        exstyle = 0;
 
-	/* Register the frame class */
-    wc.style         = 0;
-    wc.lpfnWndProc   = (WNDPROC)sww_state.wndproc;
-    wc.cbClsExtra    = 0;
-    wc.cbWndExtra    = 0;
-    wc.hInstance     = sww_state.hInstance;
-    wc.hIcon         = 0;
-    wc.hCursor       = LoadCursor (NULL,IDC_ARROW);
-	wc.hbrBackground = (void *)COLOR_GRAYTEXT;
-    wc.lpszMenuName  = 0;
+    /* Register the frame class */
+    wc.style = 0;
+    wc.lpfnWndProc = (WNDPROC)sww_state.wndproc;
+    wc.cbClsExtra = 0;
+    wc.cbWndExtra = 0;
+    wc.hInstance = sww_state.hInstance;
+    wc.hIcon = 0;
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (void *)COLOR_GRAYTEXT;
+    wc.lpszMenuName = 0;
     wc.lpszClassName = WINDOW_CLASS_NAME;
 
-    if (!RegisterClass (&wc) )
-		ri.Sys_Error (ERR_FATAL, "Couldn't register window class");
+    if (!RegisterClass(&wc))
+        ri.Sys_Error(ERR_FATAL, "Couldn't register window class");
 
-	r.left = 0;
-	r.top = 0;
-	r.right  = width;
-	r.bottom = height;
+    r.left = 0;
+    r.top = 0;
+    r.right = width;
+    r.bottom = height;
 
-	AdjustWindowRect (&r, stylebits, FALSE);
+    AdjustWindowRect(&r, stylebits, FALSE);
 
-	w = r.right - r.left;
-	h = r.bottom - r.top;
-	x = vid_xpos->value;
-	y = vid_ypos->value;
+    w = r.right - r.left;
+    h = r.bottom - r.top;
+    x = vid_xpos->value;
+    y = vid_ypos->value;
 
-	sww_state.hWnd = CreateWindowEx (
-		exstyle,
-		 WINDOW_CLASS_NAME,
-		 "Quake 2",
-		 stylebits,
-		 x, y, w, h,
-		 NULL,
-		 NULL,
-		 sww_state.hInstance,
-		 NULL);
+    sww_state.hWnd = CreateWindowEx(exstyle, WINDOW_CLASS_NAME, "Quake 2", stylebits, x, y, w, h,
+                                    NULL, NULL, sww_state.hInstance, NULL);
 
-	if (!sww_state.hWnd)
-		ri.Sys_Error (ERR_FATAL, "Couldn't create window");
-	
-	ShowWindow( sww_state.hWnd, SW_SHOWNORMAL );
-	UpdateWindow( sww_state.hWnd );
-	SetForegroundWindow( sww_state.hWnd );
-	SetFocus( sww_state.hWnd );
+    if (!sww_state.hWnd)
+        ri.Sys_Error(ERR_FATAL, "Couldn't create window");
 
-	// let the sound and input subsystems know about the new window
-	ri.Vid_NewWindow (width, height);
+    ShowWindow(sww_state.hWnd, SW_SHOWNORMAL);
+    UpdateWindow(sww_state.hWnd);
+    SetForegroundWindow(sww_state.hWnd);
+    SetFocus(sww_state.hWnd);
+
+    // let the sound and input subsystems know about the new window
+    ri.Vid_NewWindow(width, height);
 }
 
 /*
@@ -115,12 +106,11 @@ void VID_CreateWindow( int width, int height, int stylebits )
 ** This routine is responsible for initializing the implementation
 ** specific stuff in a software rendering subsystem.
 */
-int SWimp_Init( void *hInstance, void *wndProc )
-{
-	sww_state.hInstance = ( HINSTANCE ) hInstance;
-	sww_state.wndproc = wndProc;
+int SWimp_Init(void *hInstance, void *wndProc) {
+    sww_state.hInstance = (HINSTANCE)hInstance;
+    sww_state.wndproc = wndProc;
 
-	return true;
+    return true;
 }
 
 /*
@@ -133,37 +123,31 @@ int SWimp_Init( void *hInstance, void *wndProc )
 ** The necessary width and height parameters are grabbed from
 ** vid.width and vid.height.
 */
-static qboolean SWimp_InitGraphics( qboolean fullscreen )
-{
-	// free resources in use
-	SWimp_Shutdown ();
+static qboolean SWimp_InitGraphics(qboolean fullscreen) {
+    // free resources in use
+    SWimp_Shutdown();
 
-	// create a new window
-	VID_CreateWindow (vid.width, vid.height, WINDOW_STYLE);
+    // create a new window
+    VID_CreateWindow(vid.width, vid.height, WINDOW_STYLE);
 
-	// initialize the appropriate subsystem
-	if ( !fullscreen )
-	{
-		if ( !DIB_Init( &vid.buffer, &vid.rowbytes ) )
-		{
-			vid.buffer = 0;
-			vid.rowbytes = 0;
+    // initialize the appropriate subsystem
+    if (!fullscreen) {
+        if (!DIB_Init(&vid.buffer, &vid.rowbytes)) {
+            vid.buffer = 0;
+            vid.rowbytes = 0;
 
-			return false;
-		}
-	}
-	else
-	{
-		if ( !DDRAW_Init( &vid.buffer, &vid.rowbytes ) )
-		{
-			vid.buffer = 0;
-			vid.rowbytes = 0;
+            return false;
+        }
+    } else {
+        if (!DDRAW_Init(&vid.buffer, &vid.rowbytes)) {
+            vid.buffer = 0;
+            vid.rowbytes = 0;
 
-			return false;
-		}
-	}
+            return false;
+        }
+    }
 
-	return true;
+    return true;
 }
 
 /*
@@ -173,140 +157,106 @@ static qboolean SWimp_InitGraphics( qboolean fullscreen )
 ** front buffer.  In the Win32 case it uses BitBlt or BltFast depending
 ** on whether we're using DIB sections/GDI or DDRAW.
 */
-void SWimp_EndFrame (void)
-{
-	if ( !sw_state.fullscreen )
-	{
-		if ( sww_state.palettized )
-		{
-//			holdpal = SelectPalette(hdcScreen, hpalDIB, FALSE);
-//			RealizePalette(hdcScreen);
-		}
+void SWimp_EndFrame(void) {
+    if (!sw_state.fullscreen) {
+        if (sww_state.palettized) {
+            //			holdpal = SelectPalette(hdcScreen, hpalDIB, FALSE);
+            //			RealizePalette(hdcScreen);
+        }
 
-	    
-		BitBlt( sww_state.hDC,
-			    0, 0,
-				vid.width,
-				vid.height,
-				sww_state.hdcDIBSection,
-				0, 0,
-				SRCCOPY );
 
-		if ( sww_state.palettized )
-		{
-//			SelectPalette(hdcScreen, holdpal, FALSE);
-		}
-	}
-	else
-	{
-		RECT r;
-		HRESULT rval;
-		DDSURFACEDESC ddsd;
+        BitBlt(sww_state.hDC, 0, 0, vid.width, vid.height, sww_state.hdcDIBSection, 0, 0, SRCCOPY);
 
-		r.left = 0;
-		r.top = 0;
-		r.right = vid.width;
-		r.bottom = vid.height;
+        if (sww_state.palettized) {
+            //			SelectPalette(hdcScreen, holdpal, FALSE);
+        }
+    } else {
+        RECT r;
+        HRESULT rval;
+        DDSURFACEDESC ddsd;
 
-		sww_state.lpddsOffScreenBuffer->lpVtbl->Unlock( sww_state.lpddsOffScreenBuffer, vid.buffer );
+        r.left = 0;
+        r.top = 0;
+        r.right = vid.width;
+        r.bottom = vid.height;
 
-		if ( sww_state.modex )
-		{
-			if ( ( rval = sww_state.lpddsBackBuffer->lpVtbl->BltFast( sww_state.lpddsBackBuffer,
-																	0, 0,
-																	sww_state.lpddsOffScreenBuffer, 
-																	&r, 
-																	DDBLTFAST_WAIT ) ) == DDERR_SURFACELOST )
-			{
-				sww_state.lpddsBackBuffer->lpVtbl->Restore( sww_state.lpddsBackBuffer );
-				sww_state.lpddsBackBuffer->lpVtbl->BltFast( sww_state.lpddsBackBuffer,
-															0, 0,
-															sww_state.lpddsOffScreenBuffer, 
-															&r, 
-															DDBLTFAST_WAIT );
-			}
+        sww_state.lpddsOffScreenBuffer->lpVtbl->Unlock(sww_state.lpddsOffScreenBuffer, vid.buffer);
 
-			if ( ( rval = sww_state.lpddsFrontBuffer->lpVtbl->Flip( sww_state.lpddsFrontBuffer,
-															 NULL, DDFLIP_WAIT ) ) == DDERR_SURFACELOST )
-			{
-				sww_state.lpddsFrontBuffer->lpVtbl->Restore( sww_state.lpddsFrontBuffer );
-				sww_state.lpddsFrontBuffer->lpVtbl->Flip( sww_state.lpddsFrontBuffer, NULL, DDFLIP_WAIT );
-			}
-		}
-		else
-		{
-			if ( ( rval = sww_state.lpddsBackBuffer->lpVtbl->BltFast( sww_state.lpddsFrontBuffer,
-																	0, 0,
-																	sww_state.lpddsOffScreenBuffer, 
-																	&r, 
-																	DDBLTFAST_WAIT ) ) == DDERR_SURFACELOST )
-			{
-				sww_state.lpddsBackBuffer->lpVtbl->Restore( sww_state.lpddsFrontBuffer );
-				sww_state.lpddsBackBuffer->lpVtbl->BltFast( sww_state.lpddsFrontBuffer,
-															0, 0,
-															sww_state.lpddsOffScreenBuffer, 
-															&r, 
-															DDBLTFAST_WAIT );
-			}
-		}
+        if (sww_state.modex) {
+            if ((rval = sww_state.lpddsBackBuffer->lpVtbl->BltFast(
+                     sww_state.lpddsBackBuffer, 0, 0, sww_state.lpddsOffScreenBuffer, &r,
+                     DDBLTFAST_WAIT)) == DDERR_SURFACELOST) {
+                sww_state.lpddsBackBuffer->lpVtbl->Restore(sww_state.lpddsBackBuffer);
+                sww_state.lpddsBackBuffer->lpVtbl->BltFast(sww_state.lpddsBackBuffer, 0, 0,
+                                                           sww_state.lpddsOffScreenBuffer, &r,
+                                                           DDBLTFAST_WAIT);
+            }
 
-		memset( &ddsd, 0, sizeof( ddsd ) );
-		ddsd.dwSize = sizeof( ddsd );
-	
-		sww_state.lpddsOffScreenBuffer->lpVtbl->Lock( sww_state.lpddsOffScreenBuffer, NULL, &ddsd, DDLOCK_WAIT, NULL );
+            if ((rval = sww_state.lpddsFrontBuffer->lpVtbl->Flip(
+                     sww_state.lpddsFrontBuffer, NULL, DDFLIP_WAIT)) == DDERR_SURFACELOST) {
+                sww_state.lpddsFrontBuffer->lpVtbl->Restore(sww_state.lpddsFrontBuffer);
+                sww_state.lpddsFrontBuffer->lpVtbl->Flip(sww_state.lpddsFrontBuffer, NULL,
+                                                         DDFLIP_WAIT);
+            }
+        } else {
+            if ((rval = sww_state.lpddsBackBuffer->lpVtbl->BltFast(
+                     sww_state.lpddsFrontBuffer, 0, 0, sww_state.lpddsOffScreenBuffer, &r,
+                     DDBLTFAST_WAIT)) == DDERR_SURFACELOST) {
+                sww_state.lpddsBackBuffer->lpVtbl->Restore(sww_state.lpddsFrontBuffer);
+                sww_state.lpddsBackBuffer->lpVtbl->BltFast(sww_state.lpddsFrontBuffer, 0, 0,
+                                                           sww_state.lpddsOffScreenBuffer, &r,
+                                                           DDBLTFAST_WAIT);
+            }
+        }
 
-		vid.buffer = ddsd.lpSurface;
-		vid.rowbytes = ddsd.lPitch;
-	}
+        memset(&ddsd, 0, sizeof(ddsd));
+        ddsd.dwSize = sizeof(ddsd);
+
+        sww_state.lpddsOffScreenBuffer->lpVtbl->Lock(sww_state.lpddsOffScreenBuffer, NULL, &ddsd,
+                                                     DDLOCK_WAIT, NULL);
+
+        vid.buffer = ddsd.lpSurface;
+        vid.rowbytes = ddsd.lPitch;
+    }
 }
 
 /*
 ** SWimp_SetMode
 */
-rserr_t SWimp_SetMode( int *pwidth, int *pheight, int mode, qboolean fullscreen )
-{
-	const char *win_fs[] = { "W", "FS" };
-	rserr_t retval = rserr_ok;
+rserr_t SWimp_SetMode(int *pwidth, int *pheight, int mode, qboolean fullscreen) {
+    const char *win_fs[] = {"W", "FS"};
+    rserr_t retval = rserr_ok;
 
-	ri.Con_Printf (PRINT_ALL, "setting mode %d:", mode );
+    ri.Con_Printf(PRINT_ALL, "setting mode %d:", mode);
 
-	if ( !ri.Vid_GetModeInfo( pwidth, pheight, mode ) )
-	{
-		ri.Con_Printf( PRINT_ALL, " invalid mode\n" );
-		return rserr_invalid_mode;
-	}
+    if (!ri.Vid_GetModeInfo(pwidth, pheight, mode)) {
+        ri.Con_Printf(PRINT_ALL, " invalid mode\n");
+        return rserr_invalid_mode;
+    }
 
-	ri.Con_Printf( PRINT_ALL, " %d %d %s\n", *pwidth, *pheight, win_fs[fullscreen] );
+    ri.Con_Printf(PRINT_ALL, " %d %d %s\n", *pwidth, *pheight, win_fs[fullscreen]);
 
-	sww_state.initializing = true;
-	if ( fullscreen )
-	{
-		if ( !SWimp_InitGraphics( 1 ) )
-		{
-			if ( SWimp_InitGraphics( 0 ) )
-			{
-				// mode is legal but not as fullscreen
-				fullscreen = 0;
-				retval = rserr_invalid_fullscreen;
-			}
-			else
-			{
-				// failed to set a valid mode in windowed mode
-				retval = rserr_unknown;
-			}
-		}
-	}
-	else
-	{
-		// failure to set a valid mode in windowed mode
-		if ( !SWimp_InitGraphics( fullscreen ) )
-		{
-			sww_state.initializing = true;
-			return rserr_unknown;
-		}
-	}
+    sww_state.initializing = true;
+    if (fullscreen) {
+        if (!SWimp_InitGraphics(1)) {
+            if (SWimp_InitGraphics(0)) {
+                // mode is legal but not as fullscreen
+                fullscreen = 0;
+                retval = rserr_invalid_fullscreen;
+            } else {
+                // failed to set a valid mode in windowed mode
+                retval = rserr_unknown;
+            }
+        }
+    } else {
+        // failure to set a valid mode in windowed mode
+        if (!SWimp_InitGraphics(fullscreen)) {
+            sww_state.initializing = true;
+            return rserr_unknown;
+        }
+    }
 
-	sw_state.fullscreen = fullscreen;
+    sw_state.fullscreen = fullscreen;
 #if 0
 	if ( retval != rserr_unknown )
 	{
@@ -317,10 +267,10 @@ rserr_t SWimp_SetMode( int *pwidth, int *pheight, int mode, qboolean fullscreen 
 		}
 	}
 #endif
-	R_GammaCorrectAndSetPalette( ( const unsigned char * ) d_8to24table );
-	sww_state.initializing = true;
+    R_GammaCorrectAndSetPalette((const unsigned char *)d_8to24table);
+    sww_state.initializing = true;
 
-	return retval;
+    return retval;
 }
 
 /*
@@ -330,24 +280,20 @@ rserr_t SWimp_SetMode( int *pwidth, int *pheight, int mode, qboolean fullscreen 
 ** to use the existing palette.  The palette is expected to be in
 ** a padded 4-byte xRGB format.
 */
-void SWimp_SetPalette( const unsigned char *palette )
-{
-	// MGL - what the fuck was kendall doing here?!
-	// clear screen to black and change palette
-	//	for (i=0 ; i<vid.height ; i++)
-	//		memset (vid.buffer + i*vid.rowbytes, 0, vid.width);
+void SWimp_SetPalette(const unsigned char *palette) {
+    // MGL - what the fuck was kendall doing here?!
+    // clear screen to black and change palette
+    //	for (i=0 ; i<vid.height ; i++)
+    //		memset (vid.buffer + i*vid.rowbytes, 0, vid.width);
 
-	if ( !palette )
-		palette = ( const unsigned char * ) sw_state.currentpalette;
+    if (!palette)
+        palette = (const unsigned char *)sw_state.currentpalette;
 
-	if ( !sw_state.fullscreen )
-	{
-		DIB_SetPalette( ( const unsigned char * ) palette );
-	}
-	else
-	{
-		DDRAW_SetPalette( ( const unsigned char * ) palette );
-	}
+    if (!sw_state.fullscreen) {
+        DIB_SetPalette((const unsigned char *)palette);
+    } else {
+        DDRAW_SetPalette((const unsigned char *)palette);
+    }
 }
 
 /*
@@ -356,45 +302,37 @@ void SWimp_SetPalette( const unsigned char *palette )
 ** System specific graphics subsystem shutdown routine.  Destroys
 ** DIBs or DDRAW surfaces as appropriate.
 */
-void SWimp_Shutdown( void )
-{
-	ri.Con_Printf( PRINT_ALL, "Shutting down SW imp\n" );
-	DIB_Shutdown();
-	DDRAW_Shutdown();
+void SWimp_Shutdown(void) {
+    ri.Con_Printf(PRINT_ALL, "Shutting down SW imp\n");
+    DIB_Shutdown();
+    DDRAW_Shutdown();
 
-	if ( sww_state.hWnd )
-	{
-		ri.Con_Printf( PRINT_ALL, "...destroying window\n" );
-		ShowWindow( sww_state.hWnd, SW_SHOWNORMAL );	// prevents leaving empty slots in the taskbar
-		DestroyWindow (sww_state.hWnd);
-		sww_state.hWnd = NULL;
-		UnregisterClass (WINDOW_CLASS_NAME, sww_state.hInstance);
-	}
+    if (sww_state.hWnd) {
+        ri.Con_Printf(PRINT_ALL, "...destroying window\n");
+        ShowWindow(sww_state.hWnd, SW_SHOWNORMAL); // prevents leaving empty slots in the taskbar
+        DestroyWindow(sww_state.hWnd);
+        sww_state.hWnd = NULL;
+        UnregisterClass(WINDOW_CLASS_NAME, sww_state.hInstance);
+    }
 }
 
 /*
 ** SWimp_AppActivate
 */
-void SWimp_AppActivate( qboolean active )
-{
-	if ( active )
-	{
-		if ( sww_state.hWnd )
-		{
-			SetForegroundWindow( sww_state.hWnd );
-			ShowWindow( sww_state.hWnd, SW_RESTORE );
-		}
-	}
-	else
-	{
-		if ( sww_state.hWnd )
-		{
-			if ( sww_state.initializing )
-				return;
-			if ( vid_fullscreen->value )
-				ShowWindow( sww_state.hWnd, SW_MINIMIZE );
-		}
-	}
+void SWimp_AppActivate(qboolean active) {
+    if (active) {
+        if (sww_state.hWnd) {
+            SetForegroundWindow(sww_state.hWnd);
+            ShowWindow(sww_state.hWnd, SW_RESTORE);
+        }
+    } else {
+        if (sww_state.hWnd) {
+            if (sww_state.initializing)
+                return;
+            if (vid_fullscreen->value)
+                ShowWindow(sww_state.hWnd, SW_MINIMIZE);
+        }
+    }
 }
 
 //===============================================================================
@@ -405,12 +343,11 @@ void SWimp_AppActivate( qboolean active )
 Sys_MakeCodeWriteable
 ================
 */
-void Sys_MakeCodeWriteable (unsigned long startaddr, unsigned long length)
-{
-	DWORD  flOldProtect;
+void Sys_MakeCodeWriteable(unsigned long startaddr, unsigned long length) {
+    DWORD flOldProtect;
 
-	if (!VirtualProtect((LPVOID)startaddr, length, PAGE_READWRITE, &flOldProtect))
- 		ri.Sys_Error(ERR_FATAL, "Protection change failed\n");
+    if (!VirtualProtect((LPVOID)startaddr, length, PAGE_READWRITE, &flOldProtect))
+        ri.Sys_Error(ERR_FATAL, "Protection change failed\n");
 }
 
 /*
@@ -434,10 +371,11 @@ void Sys_MakeCodeWriteable (unsigned long startaddr, unsigned long length)
 **
 */
 #if !id386
-void Sys_SetFPCW (void)
-{
+void Sys_SetFPCW(void) {
 }
 #else
+// MSVC inline assembly: one instruction per line, keep it as written
+// clang-format off
 unsigned fpu_ceil_cw, fpu_chop_cw, fpu_full_cw, fpu_cw, fpu_pushed_cw;
 unsigned fpu_sp24_cw, fpu_sp24_ceil_cw;
 
@@ -467,5 +405,5 @@ void Sys_SetFPCW( void )
 	__asm or  ah, 008h          ; 
 	__asm mov fpu_sp24_ceil_cw, eax
 }
+// clang-format on
 #endif
-

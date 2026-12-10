@@ -1,0 +1,25 @@
+#!/bin/sh
+# Rejects the commit when a staged C file doesn't follow .clang-format.
+# Enable once per clone: make -f linux/Makefile.i386 install-hooks
+
+if ! command -v clang-format >/dev/null 2>&1; then
+    echo "pre-commit: clang-format not found, commit from inside 'nix develop'" >&2
+    exit 1
+fi
+
+unformatted=""
+for file in $(git diff --cached --name-only --diff-filter=ACMR -- '*.c' '*.h'); do
+    # check what is staged, not the working tree
+    if ! git show ":$file" | clang-format --assume-filename="$file" --dry-run --Werror >/dev/null 2>&1; then
+        unformatted="$unformatted $file"
+    fi
+done
+
+if [ -n "$unformatted" ]; then
+    echo "pre-commit: these files are not formatted:" >&2
+    for file in $unformatted; do
+        echo "    $file" >&2
+    done
+    echo "fix with: clang-format -i$unformatted && git add$unformatted" >&2
+    exit 1
+fi
