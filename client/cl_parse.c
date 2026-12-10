@@ -82,7 +82,10 @@ qboolean	CL_CheckOrDownloadFile (char *filename)
 		return true;
 	}
 
-	strcpy (cls.downloadname, filename);
+		if (strlen(filename) >= sizeof(cls.downloadname))
+		Com_Printf ("WARNING: nome de download truncado (%u bytes)\n", (unsigned)strlen(filename));
+	strncpy (cls.downloadname, filename, sizeof(cls.downloadname)-1);
+	cls.downloadname[sizeof(cls.downloadname)-1] = 0;
 
 	// download to a temp name, and only rename
 	// to the real name when done, so if interrupted
@@ -152,7 +155,10 @@ void	CL_Download_f (void)
 		return;
 	}
 
-	strcpy (cls.downloadname, filename);
+		if (strlen(filename) >= sizeof(cls.downloadname))
+		Com_Printf ("WARNING: nome de download truncado (%u bytes)\n", (unsigned)strlen(filename));
+	strncpy (cls.downloadname, filename, sizeof(cls.downloadname)-1);
+	cls.downloadname[sizeof(cls.downloadname)-1] = 0;
 	Com_Printf ("Downloading %s\n", cls.downloadname);
 
 	// download to a temp name, and only rename
@@ -415,7 +421,10 @@ void CL_LoadClientinfo (clientinfo_t *ci, char *s)
 	else
 	{
 		// isolate the model name
-		strcpy (model_name, s);
+				if (strlen(s) >= sizeof(model_name))
+			Com_Printf ("WARNING: nome de modelo truncado (%u bytes)\n", (unsigned)strlen(s));
+		strncpy (model_name, s, sizeof(model_name)-1);
+		model_name[sizeof(model_name)-1] = 0;
 		t = strstr(model_name, "/");
 		if (!t)
 			t = strstr(model_name, "\\");
@@ -424,7 +433,10 @@ void CL_LoadClientinfo (clientinfo_t *ci, char *s)
 		*t = 0;
 
 		// isolate the skin name
-		strcpy (skin_name, s + strlen(model_name) + 1);
+				if (strlen(s + strlen(model_name) + 1) >= sizeof(skin_name))
+			Com_Printf ("WARNING: nome de skin truncado\n");
+		strncpy (skin_name, s + strlen(model_name) + 1, sizeof(skin_name)-1);
+		skin_name[sizeof(skin_name)-1] = 0;
 
 		// model file
 		Com_sprintf (model_filename, sizeof(model_filename), "players/%s/tris.md2", model_name);
@@ -525,7 +537,10 @@ void CL_ParseConfigString (void)
 	if (i < 0 || i >= MAX_CONFIGSTRINGS)
 		Com_Error (ERR_DROP, "configstring > MAX_CONFIGSTRINGS");
 	s = MSG_ReadString(&net_message);
-	strcpy (cl.configstrings[i], s);
+		if (strlen(s) >= sizeof(cl.configstrings[i]))
+		Com_Printf ("WARNING: configstring %i truncada (%u bytes)\n", i, (unsigned)strlen(s));
+	strncpy (cl.configstrings[i], s, sizeof(cl.configstrings[i])-1);
+	cl.configstrings[i][sizeof(cl.configstrings[i])-1] = 0;
 
 	// do something apropriate 
 
